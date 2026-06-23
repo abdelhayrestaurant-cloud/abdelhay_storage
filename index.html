@@ -1,0 +1,1865 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover"
+    />
+    <title>كبابجي عبدالحي - نظام إدارة المخزون</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.rtl.min.css"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <style>
+      * {
+        -webkit-tap-highlight-color: transparent;
+      }
+      body {
+        background: #f5f7fb;
+        font-family: "Cairo", "Tahoma", sans-serif;
+        padding-bottom: 70px;
+      }
+      .mobile-container {
+        max-width: 500px;
+        margin: 0 auto;
+        background: #f5f7fb;
+        min-height: 100vh;
+      }
+      .app-header {
+        background: linear-gradient(135deg, #e67e22, #d35400);
+        color: white;
+        padding: 15px;
+        text-align: center;
+        position: sticky;
+        top: 0;
+        z-index: 1000;
+      }
+      .app-header h3 {
+        font-size: 1.3rem;
+        margin: 0;
+      }
+      .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        background: white;
+        display: flex;
+        justify-content: space-around;
+        padding: 8px 10px;
+        box-shadow: 0 -2px 15px rgba(0, 0, 0, 0.1);
+        z-index: 1000;
+        max-width: 500px;
+        margin: 0 auto;
+      }
+      .nav-item {
+        text-align: center;
+        flex: 1;
+        padding: 5px 0;
+        color: #7f8c8d;
+        text-decoration: none;
+        border-radius: 10px;
+        font-size: 0.7rem;
+        background: none;
+        border: none;
+        cursor: pointer;
+      }
+      .nav-item i {
+        font-size: 1.3rem;
+        display: block;
+        margin-bottom: 4px;
+      }
+      .nav-item.active {
+        color: #e67e22;
+        background: #fef5e7;
+      }
+      .page-content {
+        padding: 15px;
+        padding-bottom: 20px;
+      }
+      .card {
+        border-radius: 18px;
+        border: none;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        margin-bottom: 20px;
+        background: white;
+      }
+      .card-header {
+        background: white;
+        border-bottom: 2px solid #f0f0f0;
+        padding: 14px 16px;
+        font-weight: bold;
+        font-size: 1rem;
+        border-radius: 18px 18px 0 0;
+      }
+      .product-item {
+        background: white;
+        border-radius: 14px;
+        margin-bottom: 10px;
+        padding: 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        border: 1px solid #eee;
+      }
+      .low-stock {
+        background: #fff3f3;
+        border-right: 4px solid #e74c3c;
+      }
+      .disabled-product {
+        background: #ffcdd2;
+        opacity: 0.8;
+        border: 1px solid #c62828;
+        text-decoration: line-through;
+      }
+      .btn-custom {
+        background: #e67e22;
+        border: none;
+        color: white;
+        padding: 10px;
+        font-weight: bold;
+        border-radius: 12px;
+        width: 100%;
+      }
+      .btn-custom:active {
+        transform: scale(0.97);
+      }
+      .btn-edit {
+        background: #3498db;
+        border: none;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+        margin-right: 5px;
+      }
+      .btn-delete {
+        background: #e74c3c;
+        border: none;
+        color: white;
+        padding: 5px 10px;
+        border-radius: 8px;
+        font-size: 0.75rem;
+      }
+      .form-control,
+      .form-select {
+        border-radius: 12px;
+        padding: 10px 12px;
+        font-size: 0.9rem;
+        margin-bottom: 12px;
+      }
+      .filter-bar {
+        background: white;
+        padding: 10px;
+        border-radius: 14px;
+        margin-bottom: 15px;
+      }
+      .table-responsive {
+        font-size: 0.75rem;
+        overflow-x: auto;
+      }
+      .table td,
+      .table th {
+        padding: 8px 6px;
+        white-space: nowrap;
+      }
+      input,
+      select,
+      button {
+        font-size: 16px !important;
+      }
+      .badge-danger {
+        background: #e74c3c;
+        color: white;
+        padding: 3px 8px;
+        border-radius: 20px;
+        font-size: 0.7rem;
+        display: inline-block;
+        margin-top: 5px;
+      }
+      .loading {
+        text-align: center;
+        padding: 50px;
+      }
+      .stock-before {
+        color: #f39c12;
+        font-weight: bold;
+      }
+      .stock-after {
+        color: #27ae60;
+        font-weight: bold;
+      }
+      .debt-amount {
+        color: #e74c3c;
+        font-weight: bold;
+      }
+      .paid-amount {
+        color: #27ae60;
+        font-weight: bold;
+      }
+      .remaining-amount {
+        color: #2980b9;
+        font-weight: bold;
+      }
+      .loading-overlay {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 9999;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="mobile-container">
+      <div class="app-header">
+        <h3>🥩 كبابجي عبدالحي</h3>
+        <p style="font-size: 0.7rem; margin-top: 5px">
+          نظام إدارة المخزون والموردين
+        </p>
+      </div>
+
+      <div id="page-content" class="page-content">
+        <div class="loading">
+          <i class="fas fa-spinner fa-spin fa-2x" style="color: #e67e22"></i>
+          <p class="mt-2">جاري التحميل...</p>
+        </div>
+      </div>
+
+      <div class="bottom-nav">
+        <button class="nav-item active" data-page="dashboard">
+          <i class="fas fa-chart-line"></i><span>الرئيسية</span>
+        </button>
+        <button class="nav-item" data-page="inventory">
+          <i class="fas fa-boxes"></i><span>المخزن</span>
+        </button>
+        <button class="nav-item" data-page="supplies">
+          <i class="fas fa-truck"></i><span>توريدات</span>
+        </button>
+        <button class="nav-item" data-page="suppliers-accounts">
+          <i class="fas fa-hand-holding-usd"></i><span>حسابات</span>
+        </button>
+        <button class="nav-item" data-page="withdrawals">
+          <i class="fas fa-draw-polygon"></i><span>سحب</span>
+        </button>
+        <!-- <button class="nav-item" data-page="conversion">
+          <i class="fas fa-exchange-alt"></i><span>تحويل</span>
+        </button> -->
+        <button class="nav-item" data-page="settings">
+          <i class="fas fa-cog"></i><span>إعدادات</span>
+        </button>
+      </div>
+    </div>
+
+    <script>
+      (function () {
+        const SUPABASE_URL = "https://rmruhmstxzeeoqthrneg.supabase.co";
+        const SUPABASE_KEY =
+          "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtcnVobXN0eHplZW9xdGhybmVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3NDgzNDYsImV4cCI6MjA5MzMyNDM0Nn0.WCMyEXEJwj-4TvqJi_UDN5w2uxrAf-ZYljWQthgR4Hg";
+
+        const supabase = window.supabase.createClient(
+          SUPABASE_URL,
+          SUPABASE_KEY,
+        );
+
+        function formatNumber(num) {
+          if (num === undefined || num === null) return "0";
+          return Number(num).toLocaleString("en-EG", {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2,
+          });
+        }
+
+        async function getCurrentStock(productId) {
+          const { data: product } = await supabase
+            .from("products")
+            .select("current_stock")
+            .eq("id", productId)
+            .single();
+          return product?.current_stock || 0;
+        }
+
+        const cache = {
+          products: null,
+          suppliers: null,
+          lastFetch: {},
+          ttl: 30000, // 30 seconds
+
+          async get(key, fetcher) {
+            const now = Date.now();
+            if (
+              this[key] &&
+              this.lastFetch[key] &&
+              now - this.lastFetch[key] < this.ttl
+            ) {
+              return this[key];
+            }
+            this[key] = await fetcher();
+            this.lastFetch[key] = now;
+            return this[key];
+          },
+        };
+
+        function showLoading() {
+          const overlay = document.createElement("div");
+          overlay.id = "loadingOverlay";
+          overlay.className = "loading-overlay";
+          overlay.innerHTML =
+            '<div class="bg-white p-4 rounded"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">جاري التحميل...</p></div>';
+          document.body.appendChild(overlay);
+        }
+
+        function hideLoading() {
+          const overlay = document.getElementById("loadingOverlay");
+          if (overlay) overlay.remove();
+        }
+
+        // الصفحة الأولى: المخزن
+        async function renderInventoryPage() {
+          document.getElementById("page-content").innerHTML = `
+                          <div class="card">
+                              <div class="card-header"><i class="fas fa-warehouse"></i> جرد المخزن</div>
+                              <div class="card-body p-2" id="products-list"><div class="text-center p-3"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div></div>
+                          </div>
+                      `;
+
+          const { data: products } = await supabase
+            .from("products")
+            .select("*")
+            .order("name");
+          if (!products || products.length === 0) {
+            document.getElementById("products-list").innerHTML =
+              '<div class="alert alert-warning m-3">لا توجد منتجات</div>';
+            return;
+          }
+
+          let productsWithStock = [];
+          for (let p of products) {
+            let stock = await getCurrentStock(p.id);
+            productsWithStock.push({ ...p, stock });
+          }
+
+          productsWithStock.sort((a, b) => {
+            if (a.is_disabled && !b.is_disabled) return 1;
+            if (!a.is_disabled && b.is_disabled) return -1;
+            let aLow = !a.is_disabled && a.stock <= a.min_threshold;
+            let bLow = !b.is_disabled && b.stock <= b.min_threshold;
+            if (aLow && !bLow) return -1;
+            if (!aLow && bLow) return 1;
+            return a.name.localeCompare(b.name);
+          });
+
+          let container = document.getElementById("products-list");
+          container.innerHTML = "";
+          for (let p of productsWithStock) {
+            let lowStock = !p.is_disabled && p.stock <= p.min_threshold;
+            let div = document.createElement("div");
+            div.className = `product-item ${lowStock ? "low-stock" : ""} ${p.is_disabled ? "disabled-product" : ""}`;
+            div.innerHTML = `
+                              <div>
+                                  <strong>${p.name}</strong>
+                                  <small class="text-muted d-block">${p.unit}</small>
+                                  ${p.is_disabled ? '<span class="badge-danger">✖ مشطوب</span>' : ""}
+                                  ${lowStock ? '<span class="badge-danger" style="background:#e67e22;">⚠️ كميه قليله</span>' : ""}
+                              </div>
+                              <div class="text-end">
+                                  <span class="fw-bold ${lowStock ? "text-danger" : "text-success"} fs-5">${formatNumber(p.stock)}</span>
+                                  <small>${p.unit}</small>
+                              </div>
+                          `;
+            container.appendChild(div);
+          }
+        }
+
+        async function renderSuppliesPage() {
+          document.getElementById("page-content").innerHTML = `
+      <div class="card">
+      <div class="card-header">➕ توريد جديد</div>
+      <div class="card-body">
+          <form id="supplyForm">
+          <select class="form-select" id="supplier_id" required><option value="">اختر المورد</option></select>
+          <select class="form-select" id="product_id" required><option value="">اختر المنتج</option></select>
+          <input type="number" class="form-control" id="quantity" placeholder="الكمية" required>
+          <input type="number" step="0.01" class="form-control" id="unit_price" placeholder="سعر الوحدة" required>
+          <input type="text" class="form-control" id="notes" placeholder="ملاحظات">
+          <button type="submit" class="btn btn-custom mt-2">تسجيل التوريد</button>
+          </form>
+      </div>
+      </div>
+      <div class="card">
+      <div class="card-header">📋 سجل التوريدات</div>
+      <div class="card-body">
+          <div class="filter-bar">
+          <input type="text" id="filterSupplier" class="form-control" placeholder="فلتر بالمورد">
+          <input type="text" id="filterProduct" class="form-control mt-2" placeholder="فلتر بالمنتج">
+          <input type="date" id="filterDate" class="form-control mt-2">
+          </div>
+          <div class="table-responsive">
+          <table class="table table-bordered table-sm">
+              <thead class="table-dark">
+              <tr><th>التاريخ</th><th>المورد</th><th>المنتج</th><th>الكمية</th><th>سعر الوحدة</th><th>الإجمالي</th><th>المخزون قبل</th><th>المخزون بعد</th><th>ملاحظات</th></tr>
+              </thead>
+              <tbody id="suppliesTableBody"></tbody>
+          </table>
+          </div>
+      </div>
+      </div>
+      `;
+
+          const suppliersRes = await supabase
+            .from("suppliers")
+            .select("id,name");
+          const productsRes = await supabase
+            .from("products")
+            .select("id,name,unit")
+            .eq("is_disabled", false);
+
+          if (suppliersRes.data) {
+            document.getElementById("supplier_id").innerHTML =
+              '<option value="">اختر المورد</option>' +
+              suppliersRes.data
+                .map((s) => `<option value="${s.id}">${s.name}</option>`)
+                .join("");
+          }
+          if (productsRes.data) {
+            document.getElementById("product_id").innerHTML =
+              '<option value="">اختر المنتج</option>' +
+              productsRes.data
+                .map(
+                  (p) =>
+                    `<option value="${p.id}">${p.name} (${p.unit})</option>`,
+                )
+                .join("");
+          }
+
+          // ========== التعديل هنا: إضافة خاصية المورد "المصنع" ==========
+          const supplierSelect = document.getElementById("supplier_id");
+          const unitPriceInput = document.getElementById("unit_price");
+
+          supplierSelect.addEventListener("change", function () {
+            const selectedText =
+              supplierSelect.options[supplierSelect.selectedIndex]?.text || "";
+            // تحقق إذا كان اسم المورد يحتوي على كلمة "مصنع" (غير حساس لحالة الأحرف)
+            if (selectedText.toLowerCase().includes("مصنع")) {
+              unitPriceInput.value = "0";
+              unitPriceInput.readOnly = true;
+            } else {
+              unitPriceInput.readOnly = false;
+              // اختياري: اترك السعر فارغاً أو كما هو حسب رغبتك
+              // إذا أردت مسح القيمة عندما يغير المورد من مصنع لآخر:
+              if (unitPriceInput.value === "0") unitPriceInput.value = "";
+            }
+          });
+          // ========== نهاية التعديل ==========
+
+          async function loadSupplies() {
+            let { data: supplies } = await supabase
+              .from("supplies")
+              .select("*, suppliers(name), products(name, unit)")
+              .order("supply_date", { ascending: false });
+
+            let tbody = document.getElementById("suppliesTableBody");
+            if (!tbody) return;
+            tbody.innerHTML = "";
+
+            for (let s of supplies) {
+              let stockBefore = s.stock_before;
+              let stockAfter = s.stock_after;
+
+              tbody.innerHTML += `
+              <tr>
+              <td>${s.supply_date}</td>
+              <td>${s.suppliers?.name || "-"}</td>
+              <td>${s.products?.name || "-"} (${s.products?.unit || ""})</td>
+              <td>${formatNumber(s.quantity)} ${s.products?.unit || ""}</td>
+              <td>${formatNumber(s.unit_price)} ج.م</td>
+              <td>${formatNumber(s.quantity * s.unit_price)} ج.م</td>
+              <td class="stock-before">${stockBefore !== undefined ? formatNumber(stockBefore) : "—"}</td>
+              <td class="stock-after">${stockAfter !== undefined ? formatNumber(stockAfter) : "—"}</td>
+              <td>${s.notes || "-"}</td>
+              </tr>
+              `;
+            }
+          }
+
+          document
+            .getElementById("supplyForm")
+            .addEventListener("submit", async (e) => {
+              e.preventDefault();
+
+              const product_id = parseInt(
+                document.getElementById("product_id").value,
+              );
+              const quantity = parseInt(
+                document.getElementById("quantity").value,
+              );
+              let unit_price = parseFloat(
+                document.getElementById("unit_price").value,
+              );
+              const supplier_id = parseInt(
+                document.getElementById("supplier_id").value,
+              );
+              const notes = document.getElementById("notes").value;
+              const supply_date = new Date().toISOString().split("T")[0];
+
+              // التحقق الإضافي: إذا كان المورد "مصنع" وتأكد أن السعر 0
+              const selectedSupplierText =
+                supplierSelect.options[supplierSelect.selectedIndex]?.text ||
+                "";
+              if (selectedSupplierText.toLowerCase().includes("مصنع")) {
+                unit_price = 0;
+              }
+
+              const { data: product } = await supabase
+                .from("products")
+                .select("current_stock")
+                .eq("id", product_id)
+                .single();
+
+              let stockBefore = product?.current_stock || 0;
+              let stockAfter = stockBefore + quantity;
+
+              let { error: supplyError } = await supabase
+                .from("supplies")
+                .insert([
+                  {
+                    supplier_id: supplier_id,
+                    product_id: product_id,
+                    quantity: quantity,
+                    unit_price: unit_price,
+                    notes: notes,
+                    supply_date: supply_date,
+                    stock_before: stockBefore,
+                    stock_after: stockAfter,
+                  },
+                ]);
+
+              if (supplyError) {
+                Swal.fire("خطأ", supplyError.message, "error");
+                return;
+              }
+
+              await supabase
+                .from("products")
+                .update({ current_stock: stockAfter })
+                .eq("id", product_id);
+
+              Swal.fire("تم", "تم تسجيل التوريد", "success");
+              e.target.reset();
+              loadSupplies();
+              if (
+                document
+                  .querySelector(".nav-item.active")
+                  ?.getAttribute("data-page") === "inventory"
+              )
+                renderInventoryPage();
+            });
+
+          document
+            .getElementById("filterSupplier")
+            ?.addEventListener("input", loadSupplies);
+          document
+            .getElementById("filterProduct")
+            ?.addEventListener("input", loadSupplies);
+          document
+            .getElementById("filterDate")
+            ?.addEventListener("change", loadSupplies);
+          loadSupplies();
+        }
+
+        async function renderSuppliersAccountsPage() {
+          document.getElementById("page-content").innerHTML = `
+              <div class="card">
+              <div class="card-header">💰 تسديد دفعة</div>
+              <div class="card-body">
+                  <form id="paymentForm">
+                  <select class="form-select" id="pay_supplier_id" required>
+                      <option value="">اختر المورد</option>
+                  </select>
+                  <input type="number" step="0.01" class="form-control" id="amount" placeholder="المبلغ المدفوع" required>
+                  <input type="text" class="form-control" id="receiver_name" placeholder="مين استلم" required>
+                  <select class="form-select" id="payment_method">
+                      <option>كاش</option><option>محفظة</option><option>انستا</option>
+                  </select>
+                  <input type="text" class="form-control" id="pay_notes" placeholder="ملاحظات">
+                  <button type="submit" class="btn btn-custom mt-2">تسديد</button>
+                  </form>
+              </div>
+              </div>
+              <div class="card">
+              <div class="card-header">📜 سجل الحسابات</div>
+              <div class="card-body">
+                  <div class="filter-bar">
+                  <input type="text" id="filterSupName" class="form-control" placeholder="فلتر بالمورد">
+                  <input type="date" id="filterPayDate" class="form-control mt-2">
+                  </div>
+                  <div class="table-responsive">
+                  <table class="table table-sm">
+                      <thead class="table-dark">
+                      <tr><th>التاريخ</th><th>المورد</th><th>إجمالي المشتريات</th>
+                          <th>المدفوع حتى الآن</th><th>المدفوع (هذه الدفعة)</th>
+                          <th>الطريقة</th><th>المستلم</th><th>المتبقي بعد الدفعة</th><th>ملاحظات</th>
+                      </tr>
+                      </thead>
+                      <tbody id="paymentsTbody"></tbody>
+                  </div>
+              </div>
+              </div>
+          `;
+
+          // أضف هذه الدالة بعد سطر suppliersRes وقبل loadPayments
+          async function getTotalPurchases(supplierId) {
+            const { data: supplies } = await supabase
+              .from("supplies")
+              .select("quantity, unit_price")
+              .eq("supplier_id", supplierId);
+            return (
+              supplies?.reduce(
+                (sum, s) => sum + s.quantity * s.unit_price,
+                0,
+              ) || 0
+            );
+          }
+
+          const suppliersRes = await supabase
+            .from("suppliers")
+            .select("id,name");
+          if (suppliersRes.data) {
+            document.getElementById("pay_supplier_id").innerHTML =
+              '<option value="">اختر المورد</option>' +
+              suppliersRes.data
+                .map((s) => `<option value="${s.id}">${s.name}</option>`)
+                .join("");
+          }
+
+          async function loadPayments() {
+            let { data: allPayments } = await supabase
+              .from("supplier_payments")
+              .select("*, suppliers(name)")
+              .order("payment_date", { ascending: false });
+
+            let filterSup = document
+              .getElementById("filterSupName")
+              ?.value.toLowerCase();
+            let filterDate = document.getElementById("filterPayDate")?.value;
+
+            let filtered =
+              allPayments?.filter((p) => {
+                if (
+                  filterSup &&
+                  !p.suppliers?.name.toLowerCase().includes(filterSup)
+                )
+                  return false;
+                if (filterDate && p.payment_date !== filterDate) return false;
+                return true;
+              }) || [];
+
+            let tbody = document.getElementById("paymentsTbody");
+            if (tbody) {
+              tbody.innerHTML = "";
+              let cumulativePaid = {};
+
+              // ✅ جلب كل المشتريات مرة واحدة
+              const { data: allSuppliesForAccounts } = await supabase
+                .from("supplies")
+                .select("supplier_id, quantity, unit_price");
+
+              // ✅ تجميع إجمالي المشتريات لكل مورد
+              const supplierPurchasesTotal = {};
+              for (let s of allSuppliesForAccounts || []) {
+                if (!supplierPurchasesTotal[s.supplier_id]) {
+                  supplierPurchasesTotal[s.supplier_id] = 0;
+                }
+                supplierPurchasesTotal[s.supplier_id] +=
+                  s.quantity * s.unit_price;
+              }
+
+              // ✅ الـ loop الرئيسي
+              for (let payment of filtered) {
+                let totalPurchases =
+                  supplierPurchasesTotal[payment.supplier_id] || 0;
+
+                if (!cumulativePaid[payment.supplier_id]) {
+                  cumulativePaid[payment.supplier_id] = 0;
+                }
+                cumulativePaid[payment.supplier_id] += payment.amount;
+
+                let remaining =
+                  totalPurchases - cumulativePaid[payment.supplier_id];
+
+                tbody.innerHTML += `
+        <tr>
+          <td>${payment.payment_date}</td>
+          <td>${payment.suppliers?.name}</td>
+          <td class="debt-amount">${formatNumber(totalPurchases)} ج.م</td>
+          <td class="paid-amount">${formatNumber(cumulativePaid[payment.supplier_id])} ج.م</td>
+          <td class="paid-amount fw-bold">${formatNumber(payment.amount)} ج.م</td>
+          <td>${payment.payment_method}</td>
+          <td>${payment.receiver_name}</td>
+          <td class="remaining-amount">${formatNumber(remaining)} ج.م</td>
+          <td>${payment.notes || "-"}</td>
+        </tr>
+      `;
+              }
+
+              if (filtered.length === 0) {
+                tbody.innerHTML =
+                  '<tr><td colspan="9" class="text-center">لا توجد مدفوعات مسجلة</td></tr>';
+              }
+            }
+          }
+
+          document
+            .getElementById("paymentForm")
+            .addEventListener("submit", async (e) => {
+              e.preventDefault();
+              const supplierId = parseInt(
+                document.getElementById("pay_supplier_id").value,
+              );
+              const amount = parseFloat(
+                document.getElementById("amount").value,
+              );
+
+              const totalPurchases = await getTotalPurchases(supplierId);
+              let { data: payments } = await supabase
+                .from("supplier_payments")
+                .select("amount")
+                .eq("supplier_id", supplierId);
+              let paidSoFar =
+                payments?.reduce((sum, p) => sum + p.amount, 0) || 0;
+              let remaining = totalPurchases - paidSoFar;
+
+              if (amount > remaining) {
+                Swal.fire(
+                  "خطأ",
+                  `المبلغ أكبر من المتبقي (${formatNumber(remaining)} ج.م)`,
+                  "error",
+                );
+                return;
+              }
+              let { error } = await supabase.from("supplier_payments").insert([
+                {
+                  supplier_id: supplierId,
+                  amount: amount,
+                  receiver_name: document.getElementById("receiver_name").value,
+                  payment_method:
+                    document.getElementById("payment_method").value,
+                  notes: document.getElementById("pay_notes").value,
+                  payment_date: new Date().toISOString().split("T")[0],
+                },
+              ]);
+
+              if (error) Swal.fire("خطأ", error.message, "error");
+              else {
+                Swal.fire("تم", "تم تسجيل السداد", "success");
+                e.target.reset();
+                loadPayments();
+              }
+            });
+
+          document
+            .getElementById("filterSupName")
+            ?.addEventListener("input", loadPayments);
+          document
+            .getElementById("filterPayDate")
+            ?.addEventListener("change", loadPayments);
+          loadPayments();
+        }
+
+        async function renderWithdrawalsPage() {
+          document.getElementById("page-content").innerHTML = `
+              <div class="card">
+              <div class="card-header">📦 سحب من المخزن</div>
+              <div class="card-body">
+                  <form id="withdrawForm">
+                  <select class="form-select" id="withdraw_product" required><option value="">اختر المنتج</option></select>
+                  <input type="number" class="form-control" id="withdraw_qty" placeholder="الكمية" required>
+                  <input type="text" class="form-control" id="withdraw_notes" placeholder="ملاحظات">
+                  <button type="submit" class="btn btn-custom mt-2">تسجيل السحب</button>
+                  </form>
+              </div>
+              </div>
+              <div class="card">
+              <div class="card-header">📋 سجل السحب</div>
+              <div class="card-body">
+                  <div class="filter-bar">
+                  <input type="text" id="filterProdName" class="form-control" placeholder="فلتر بالمنتج">
+                  <input type="date" id="filterWithdrawDate" class="form-control mt-2">
+                  </div>
+                  <div class="table-responsive">
+                  <table class="table table-sm">
+                      <thead class="table-dark">
+                      <tr><th>التاريخ</th><th>المنتج</th><th>الكمية</th><th>المخزون قبل</th><th>المخزون بعد</th><th>ملاحظات</th></tr>
+                      </thead>
+                      <tbody id="withdrawTableBody"></tbody>
+                  </div>
+              </div>
+              </div>
+          `;
+
+          const productsRes = await supabase
+            .from("products")
+            .select("id,name,unit")
+            .eq("is_disabled", false);
+          if (productsRes.data) {
+            document.getElementById("withdraw_product").innerHTML =
+              '<option value="">اختر المنتج</option>' +
+              productsRes.data
+                .map(
+                  (p) =>
+                    `<option value="${p.id}">${p.name} (${p.unit})</option>`,
+                )
+                .join("");
+          }
+
+          async function loadWithdrawals() {
+            let { data } = await supabase
+              .from("withdrawals")
+              .select("*, products(name, unit)")
+              .order("withdrawal_date", { ascending: false });
+
+            let filterProd = document
+              .getElementById("filterProdName")
+              ?.value.toLowerCase();
+            let filterDate =
+              document.getElementById("filterWithdrawDate")?.value;
+
+            let filtered =
+              data?.filter((w) => {
+                if (
+                  filterProd &&
+                  !w.products?.name.toLowerCase().includes(filterProd)
+                )
+                  return false;
+                if (filterDate && w.withdrawal_date !== filterDate)
+                  return false;
+                return true;
+              }) || [];
+
+            let tbody = document.getElementById("withdrawTableBody");
+            if (tbody) {
+              tbody.innerHTML = "";
+
+              for (let w of filtered) {
+                let stockBefore = w.stock_before;
+                let stockAfter = w.stock_after;
+
+                tbody.innerHTML += `
+                  <tr>
+                  <td>${w.withdrawal_date}</td>
+                  <td>${w.products?.name} (${w.products?.unit})</td>
+                  <td class="text-danger fw-bold">${formatNumber(w.quantity)}</td>
+                  <td class="stock-before">${stockBefore !== undefined ? formatNumber(stockBefore) : "—"}</td>
+                  <td class="stock-after">${stockAfter !== undefined ? formatNumber(stockAfter) : "—"}</td>
+                  <td>${w.notes || "-"}</td>
+                  </tr>
+                  `;
+              }
+
+              if (filtered.length === 0) {
+                tbody.innerHTML =
+                  '<tr><td colspan="6" class="text-center">لا توجد سحوبات مسجلة</td></tr>';
+              }
+            }
+          }
+
+          document
+            .getElementById("withdrawForm")
+            .addEventListener("submit", async (e) => {
+              e.preventDefault();
+
+              let product_id = parseInt(
+                document.getElementById("withdraw_product").value,
+              );
+              let quantity = parseInt(
+                document.getElementById("withdraw_qty").value,
+              );
+              let notes = document.getElementById("withdraw_notes").value;
+              let withdrawal_date = new Date().toISOString().split("T")[0];
+
+              const { data: product } = await supabase
+                .from("products")
+                .select("current_stock")
+                .eq("id", product_id)
+                .single();
+
+              let stockBefore = product?.current_stock || 0;
+
+              if (quantity > stockBefore) {
+                Swal.fire(
+                  "خطأ",
+                  `الكمية أكبر من المتوفر (المتوفر: ${stockBefore})`,
+                  "error",
+                );
+                return;
+              }
+
+              let stockAfter = stockBefore - quantity;
+
+              let { error: withdrawError } = await supabase
+                .from("withdrawals")
+                .insert([
+                  {
+                    product_id: product_id,
+                    quantity: quantity,
+                    notes: notes,
+                    withdrawal_date: withdrawal_date,
+                    stock_before: stockBefore,
+                    stock_after: stockAfter,
+                  },
+                ]);
+
+              if (withdrawError) {
+                Swal.fire("خطأ", withdrawError.message, "error");
+                return;
+              }
+
+              await supabase
+                .from("products")
+                .update({ current_stock: stockAfter })
+                .eq("id", product_id);
+
+              Swal.fire("تم", "تم سحب الكمية", "success");
+              e.target.reset();
+              loadWithdrawals();
+              if (
+                document
+                  .querySelector(".nav-item.active")
+                  ?.getAttribute("data-page") === "inventory"
+              )
+                renderInventoryPage();
+            });
+
+          document
+            .getElementById("filterProdName")
+            ?.addEventListener("input", loadWithdrawals);
+          document
+            .getElementById("filterWithdrawDate")
+            ?.addEventListener("change", loadWithdrawals);
+          loadWithdrawals();
+        }
+
+        // صفحة الإعدادات (تم إصلاحها بالكامل)
+        async function renderSettingsPage() {
+          document.getElementById("page-content").innerHTML = `
+          <div class="card">
+            <div class="card-header">🏢 الموردين</div>
+            <div class="card-body">
+              <form id="addSupplierForm" class="mb-3">
+                <input class="form-control" placeholder="اسم المورد" id="supName" required>
+                <input class="form-control mt-2" placeholder="رقم الهاتف" id="supContact">
+                <button class="btn btn-custom mt-2">➕ إضافة مورد</button>
+              </form>
+              <div id="suppliersList"></div>
+            </div>
+          </div>
+          <div class="card mt-3">
+            <div class="card-header">🍽️ الأصناف والوحدات</div>
+            <div class="card-body">
+              <form id="addProductForm" class="mb-3">
+                <input class="form-control" placeholder="اسم الصنف" id="prodName" required>
+                <input class="form-control mt-2" placeholder="وحدة القياس" id="prodUnit" required>
+                <input class="form-control mt-2" type="number" placeholder="الحد الأدنى" id="prodThreshold">
+                <div class="form-check mt-2">
+                  <input class="form-check-input" type="checkbox" id="prodDisabled">
+                  <label class="form-check-label">منتج مشطوب</label>
+                </div>
+                <button class="btn btn-custom mt-2">➕ إضافة صنف</button>
+              </form>
+              <div id="productsList"></div>
+            </div>
+          </div>
+        `;
+
+          // جلب وعرض الموردين
+          const suppliersRes = await supabase.from("suppliers").select("*");
+          if (document.getElementById("suppliersList")) {
+            let suppliersHtml = "";
+            if (suppliersRes.data && suppliersRes.data.length > 0) {
+              for (let s of suppliersRes.data) {
+                suppliersHtml += `
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                          <div><strong>${escapeHtml(s.name)}</strong><br><small class="text-muted">${escapeHtml(s.contact || "")}</small></div>
+                          <div style="display: flex; gap: 8px;">
+                            <button class="btn-edit" onclick="window.editSupplierGlobal(${s.id}, '${escapeHtml(s.name).replace(/'/g, "\\'")}', '${escapeHtml(s.contact || "").replace(/'/g, "\\'")}')">✏️ تعديل</button>
+                            <button class="btn-delete" onclick="window.deleteSupplierGlobal(${s.id})">🗑️ حذف</button>
+                          </div>
+                        </div>
+                      `;
+              }
+            } else {
+              suppliersHtml = '<p class="text-muted">لا يوجد موردين</p>';
+            }
+            document.getElementById("suppliersList").innerHTML = suppliersHtml;
+          }
+
+          // جلب وعرض المنتجات
+          const productsRes = await supabase.from("products").select("*");
+          if (document.getElementById("productsList")) {
+            let productsHtml = "";
+            if (productsRes.data && productsRes.data.length > 0) {
+              for (let p of productsRes.data) {
+                productsHtml += `
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-2">
+                          <div><strong>${escapeHtml(p.name)}</strong><br><small class="text-muted">${escapeHtml(p.unit)} | حد أدنى: ${formatNumber(p.min_threshold)}</small></div>
+                          <div style="display: flex; gap: 8px;">
+                            <button class="btn-edit" onclick="window.editProductGlobal(${p.id}, '${escapeHtml(p.name).replace(/'/g, "\\'")}', '${escapeHtml(p.unit)}', ${p.min_threshold}, ${p.is_disabled})">✏️ تعديل</button>
+                            <button class="btn-delete" onclick="window.deleteProductGlobal(${p.id})">🗑️ حذف</button>
+                          </div>
+                        </div>
+                      `;
+              }
+            } else {
+              productsHtml = '<p class="text-muted">لا يوجد أصناف</p>';
+            }
+            document.getElementById("productsList").innerHTML = productsHtml;
+          }
+
+          // إضافة مورد جديد
+          document
+            .getElementById("addSupplierForm")
+            ?.addEventListener("submit", async (e) => {
+              e.preventDefault();
+              let { error } = await supabase.from("suppliers").insert([
+                {
+                  name: document.getElementById("supName").value,
+                  contact: document.getElementById("supContact").value,
+                },
+              ]);
+              if (error) Swal.fire("خطأ", error.message, "error");
+              else {
+                Swal.fire("تم", "تم إضافة المورد", "success");
+                renderSettingsPage();
+              }
+            });
+
+          // إضافة صنف جديد
+          document
+            .getElementById("addProductForm")
+            ?.addEventListener("submit", async (e) => {
+              e.preventDefault();
+              let { error } = await supabase.from("products").insert([
+                {
+                  name: document.getElementById("prodName").value,
+                  unit: document.getElementById("prodUnit").value,
+                  min_threshold:
+                    parseInt(document.getElementById("prodThreshold").value) ||
+                    0,
+                  is_disabled: document.getElementById("prodDisabled").checked,
+                  current_stock: 0,
+                },
+              ]);
+              if (error) Swal.fire("خطأ", error.message, "error");
+              else {
+                Swal.fire("تم", "تم إضافة الصنف", "success");
+                renderSettingsPage();
+              }
+            });
+        }
+
+        function escapeHtml(str) {
+          if (!str) return "";
+          return str
+            .replace(/&/g, "&amp;")
+            .replace(/</g, "&lt;")
+            .replace(/>/g, "&gt;")
+            .replace(/"/g, "&quot;")
+            .replace(/'/g, "&#39;");
+        }
+
+        // الصفحة الرئيسية (Dashboard)
+        async function renderDashboardPage() {
+          document.getElementById("page-content").innerHTML = `
+
+              <div class="card">
+              <div class="card-header">
+                  <i class="fas fa-chart-pie"></i> إحصائيات سريعة
+              </div>
+              <div class="card-body">
+                  <div class="row text-center">
+                  <div class="col-6 mb-3">
+                      <div class="bg-warning bg-opacity-10 p-3 rounded-3">
+                      <i class="fas fa-dollar-sign fa-2x text-warning"></i>
+                      <h5 class="mt-2" id="totalDebts">0 ج.م</h5>
+                      <small class="text-muted">إجمالي المستحقات</small>
+                      </div>
+                  </div>
+                  <div class="col-6 mb-3">
+                      <div class="bg-success bg-opacity-10 p-3 rounded-3">
+                      <i class="fas fa-hand-holding-usd fa-2x text-success"></i>
+                      <h5 class="mt-2" id="totalPaid">0 ج.م</h5>
+                      <small class="text-muted">إجمالي المدفوع</small>
+                      </div>
+                  </div>
+                  <div class="col-12">
+                      <div class="bg-danger bg-opacity-10 p-3 rounded-3">
+                      <i class="fas fa-exclamation-triangle fa-2x text-danger"></i>
+                      <h5 class="mt-2" id="totalRemaining">0 ج.م</h5>
+                      <small class="text-muted">إجمالي المتبقي (الدين)</small>
+                      </div>
+                  </div>
+                  </div>
+              </div>
+              </div>
+
+              <div class="card">
+              <div class="card-header">
+                  <i class="fas fa-chart-simple"></i> ملخص حسابات الموردين
+              </div>
+              <div class="card-body p-2">
+                  <div class="table-responsive">
+                  <table class="table table-bordered table-sm">
+                      <thead class="table-dark">
+                      <tr>
+                          <th>#</th>
+                          <th>اسم المورد</th>
+                          <th>إجمالي المشتريات</th>
+                          <th>المدفوع</th>
+                          <th>المتبقي</th>
+                          <th>الحالة</th>
+                      </tr>
+                      </thead>
+                      <tbody id="dashboardSuppliersTable">
+                      <tr><td colspan="6" class="text-center"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</td></tr>
+                      </tbody>
+                  </table>
+                  </div>
+              </div>
+              </div>
+          `;
+
+          const { data: suppliers } = await supabase
+            .from("suppliers")
+            .select("id,name");
+          if (!suppliers || suppliers.length === 0) {
+            document.getElementById("dashboardSuppliersTable").innerHTML =
+              '<tr><td colspan="6" class="text-center">لا يوجد موردين</td></tr>';
+            return;
+          }
+
+          let totalDebtsOverall = 0;
+          let totalPaidOverall = 0;
+          let totalRemainingOverall = 0;
+          let tableHtml = "";
+
+          // ✅ هيتحط: جلب كل المشتريات مرة واحدة فقط
+          const { data: allSupplies } = await supabase
+            .from("supplies")
+            .select("supplier_id, quantity, unit_price");
+
+          // ✅ هيتحط: جلب كل المدفوعات مرة واحدة فقط
+          const { data: allPayments } = await supabase
+            .from("supplier_payments")
+            .select("supplier_id, amount");
+
+          // ✅ هيتحط: تجميع البيانات في Object واحد
+          const supplierData = {};
+
+          // تجميع المشتريات
+          for (let supply of allSupplies || []) {
+            if (!supplierData[supply.supplier_id]) {
+              supplierData[supply.supplier_id] = { purchases: 0, payments: 0 };
+            }
+            supplierData[supply.supplier_id].purchases +=
+              supply.quantity * supply.unit_price;
+          }
+
+          // تجميع المدفوعات
+          for (let payment of allPayments || []) {
+            if (!supplierData[payment.supplier_id]) {
+              supplierData[payment.supplier_id] = { purchases: 0, payments: 0 };
+            }
+            supplierData[payment.supplier_id].payments += payment.amount;
+          }
+
+          // ✅ هيتحط: loop واحد يستخدم البيانات المجمعة
+          for (let i = 0; i < suppliers.length; i++) {
+            const supplier = suppliers[i];
+            const totalPurchases = supplierData[supplier.id]?.purchases || 0;
+            const totalPaid = supplierData[supplier.id]?.payments || 0;
+            const remaining = totalPurchases - totalPaid;
+
+            totalDebtsOverall += totalPurchases;
+            totalPaidOverall += totalPaid;
+            totalRemainingOverall += remaining;
+
+            let statusBadge = "";
+            let statusText = "";
+            if (remaining === 0) {
+              statusBadge = "bg-success";
+              statusText = "مدفوع بالكامل ✅";
+            } else if (remaining > 0) {
+              statusBadge = "bg-danger";
+              statusText = "دين ⚠️";
+            } else {
+              statusBadge = "bg-info";
+              statusText = "زيادة مدفوعات 💰";
+            }
+
+            tableHtml += `
+              <tr>
+                  <td>${i + 1}</td>
+                  <td><strong>${escapeHtml(supplier.name)}</strong></td>
+                  <td class="debt-amount">${formatNumber(totalPurchases)} ج.م</td>
+                  <td class="paid-amount">${formatNumber(totalPaid)} ج.م</td>
+                  <td class="remaining-amount ${remaining > 0 ? "text-danger" : "text-success"}">${formatNumber(Math.abs(remaining))} ج.م</td>
+                  <td><span class="badge ${statusBadge} p-2">${statusText}</span></td>
+              </tr>
+              `;
+          }
+
+          document.getElementById("dashboardSuppliersTable").innerHTML =
+            tableHtml;
+          document.getElementById("totalDebts").innerHTML =
+            formatNumber(totalDebtsOverall) + " ج.م";
+          document.getElementById("totalPaid").innerHTML =
+            formatNumber(totalPaidOverall) + " ج.م";
+          document.getElementById("totalRemaining").innerHTML =
+            formatNumber(totalRemainingOverall) + " ج.م";
+        }
+
+        // ========== بداية دوال التحويل/التصنيع ==========
+
+        async function renderConversionPage() {
+          document.getElementById("page-content").innerHTML = `
+          <div class="card">
+            <div class="card-header"><i class="fas fa-exchange-alt"></i> 🥩 تحويل/تصنيع المنتجات</div>
+            <div class="card-body">
+              <form id="conversionForm">
+                <label class="form-label fw-bold">منتج المصدر (اللي هيخرج من التلاجة)</label>
+                <select class="form-select" id="source_product_id" required>
+                  <option value="">اختر المنتج</option>
+                </select>
+
+                <label class="form-label fw-bold mt-2">منتج الهدف (اللي هيدخل التلاجة)</label>
+                <select class="form-select" id="target_product_id" required>
+                  <option value="">اختر المنتج</option>
+                </select>
+
+                <label class="form-label fw-bold mt-2">كمية المنتج الهدف</label>
+                <input type="number" step="0.01" class="form-control" id="target_quantity" placeholder="مثال: 10" required>
+
+                <label class="form-label fw-bold mt-2">معامل التحويل</label>
+                <div class="input-group">
+                  <input type="number" step="0.01" class="form-control" id="conversion_factor" placeholder="مثال: 0.8" required>
+                  <span class="input-group-text">1 كيلو مصدر = ؟ كيلو هدف</span>
+                </div>
+
+                <div class="alert alert-info mt-3" id="calculationPreview">
+                  ✨ سيتم حساب الكميات تلقائياً
+                </div>
+
+                <label class="form-label fw-bold mt-2">ملاحظات</label>
+                <input type="text" class="form-control" id="conversion_notes" placeholder="اختياري">
+
+                <button type="submit" class="btn btn-custom mt-3">
+                  <i class="fas fa-sync-alt"></i> تنفيذ التحويل
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header"><i class="fas fa-history"></i> 📜 سجل التحويلات والتصنيع</div>
+            <div class="card-body">
+              <div class="filter-bar">
+                <input type="text" id="filterSource" class="form-control" placeholder="فلتر بالمنتج المصدر">
+                <input type="text" id="filterTarget" class="form-control mt-2" placeholder="فلتر بالمنتج الهدف">
+                <input type="date" id="filterConvDate" class="form-control mt-2">
+              </div>
+              <div class="table-responsive">
+                <table class="table table-sm">
+                  <thead class="table-dark">
+                    <tr><th>التاريخ</th><th>منتج المصدر</th><th>كمية المسحوبة</th><th>منتج الهدف</th><th>الكمية المضافة</th><th>معامل التحويل</th><th>ملاحظات</th></tr>
+                  </thead>
+                  <tbody id="conversionsTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        `;
+
+          // تحميل المنتجات (غير المشطوبة فقط عشان التحويل)
+          const { data: products } = await supabase
+            .from("products")
+            .select("id, name, unit, current_stock")
+            .eq("is_disabled", false)
+            .order("name");
+
+          if (products && products.length > 0) {
+            const productOptions = products
+              .map(
+                (p) =>
+                  `<option value="${p.id}" data-stock="${p.current_stock}" data-unit="${p.unit}">${p.name} (${p.unit}) - المتوفر: ${formatNumber(p.current_stock)}</option>`,
+              )
+              .join("");
+
+            document.getElementById("source_product_id").innerHTML =
+              '<option value="">اختر المنتج المصدر</option>' + productOptions;
+            document.getElementById("target_product_id").innerHTML =
+              '<option value="">اختر المنتج الهدف</option>' + productOptions;
+          }
+
+          // حساب الكميات تلقائياً
+          function updateCalculation() {
+            const targetQty =
+              parseFloat(document.getElementById("target_quantity")?.value) ||
+              0;
+            const factor =
+              parseFloat(document.getElementById("conversion_factor")?.value) ||
+              1;
+            const sourceQty = targetQty / factor;
+            const sourceSelect = document.getElementById("source_product_id");
+            const sourceStock =
+              parseFloat(
+                sourceSelect?.options[sourceSelect.selectedIndex]?.dataset
+                  ?.stock,
+              ) || 0;
+
+            const preview = document.getElementById("calculationPreview");
+            if (targetQty > 0 && factor > 0) {
+              preview.innerHTML = `
+              <strong>📊 ملخص العملية:</strong><br>
+              🧮 ${formatNumber(sourceQty)} كيلو ستنسحب من المنتج المصدر<br>
+              🎯 ${formatNumber(targetQty)} كيلو ستضاف للمنتج الهدف<br>
+              ⚖️ نسبة التحويل: 1 كيلو مصدر = ${formatNumber(factor)} كيلو هدف<br>
+              ${sourceQty > sourceStock ? '<span class="text-danger">⚠️ تحذير: الكمية المطلوب سحبها أكبر من المتوفر في المخزن!</span>' : '<span class="text-success">✅ الكمية متوفرة في المخزن</span>'}
+            `;
+            } else {
+              preview.innerHTML =
+                "✨ أدخل كمية الهدف ومعامل التحويل لرؤية تفاصيل العملية";
+            }
+          }
+
+          document
+            .getElementById("target_quantity")
+            ?.addEventListener("input", updateCalculation);
+          document
+            .getElementById("conversion_factor")
+            ?.addEventListener("input", updateCalculation);
+          document
+            .getElementById("source_product_id")
+            ?.addEventListener("change", updateCalculation);
+
+          async function loadConversions() {
+            console.log("🔄 جاري تحميل التحويلات...");
+
+            // جلب البيانات الأولية من جدول conversions
+            const { data: conversions, error } = await supabase
+              .from("conversions")
+              .select("*")
+              .order("conversion_date", { ascending: false });
+
+            if (error) {
+              console.error("❌ خطأ في تحميل التحويلات:", error);
+              return;
+            }
+
+            // جلب أسماء المنتجات بشكل منفصل لكل عملية تحويل
+            let conversionsWithNames = [];
+            for (let conv of conversions || []) {
+              const { data: source } = await supabase
+                .from("products")
+                .select("name, unit")
+                .eq("id", conv.source_product_id)
+                .single();
+
+              const { data: target } = await supabase
+                .from("products")
+                .select("name, unit")
+                .eq("id", conv.target_product_id)
+                .single();
+
+              conversionsWithNames.push({
+                ...conv,
+                source_name: source?.name || "غير معروف",
+                source_unit: source?.unit || "",
+                target_name: target?.name || "غير معروف",
+                target_unit: target?.unit || "",
+              });
+            }
+
+            let filterSource =
+              document.getElementById("filterSource")?.value?.toLowerCase() ||
+              "";
+            let filterTarget =
+              document.getElementById("filterTarget")?.value?.toLowerCase() ||
+              "";
+            let filterDate =
+              document.getElementById("filterConvDate")?.value || "";
+
+            let filtered = conversionsWithNames.filter((c) => {
+              if (
+                filterSource &&
+                !c.source_name.toLowerCase().includes(filterSource)
+              )
+                return false;
+              if (
+                filterTarget &&
+                !c.target_name.toLowerCase().includes(filterTarget)
+              )
+                return false;
+              if (filterDate && c.conversion_date !== filterDate) return false;
+              return true;
+            });
+
+            let tbody = document.getElementById("conversionsTableBody");
+            if (!tbody) return;
+
+            if (filtered.length === 0) {
+              tbody.innerHTML =
+                '<tr><td colspan="7" class="text-center">📭 لا توجد تحويلات مسجلة</td></td>';
+            } else {
+              tbody.innerHTML = filtered
+                .map(
+                  (c) => `
+            <tr>
+              <td>${c.conversion_date}</td>
+              <td>${c.source_name} (${c.source_unit})</td>
+              <td class="text-danger fw-bold">${formatNumber(c.source_quantity)}</td>
+              <td>${c.target_name} (${c.target_unit})</td>
+              <td class="text-success fw-bold">${formatNumber(c.target_quantity)}</td>
+              <td>1 : ${formatNumber(c.conversion_factor)}</td>
+              <td>${c.notes || "-"}</td>
+            </tr>
+          `,
+                )
+                .join("");
+            }
+          }
+
+          document
+            .getElementById("filterSource")
+            ?.addEventListener("input", loadConversions);
+          document
+            .getElementById("filterTarget")
+            ?.addEventListener("input", loadConversions);
+          document
+            .getElementById("filterConvDate")
+            ?.addEventListener("change", loadConversions);
+
+          // معالج إرسال التحويل
+          document
+            .getElementById("conversionForm")
+            ?.addEventListener("submit", async (e) => {
+              e.preventDefault();
+
+              const sourceId = parseInt(
+                document.getElementById("source_product_id").value,
+              );
+              const targetId = parseInt(
+                document.getElementById("target_product_id").value,
+              );
+              const targetQty = parseFloat(
+                document.getElementById("target_quantity").value,
+              );
+              const factor = parseFloat(
+                document.getElementById("conversion_factor").value,
+              );
+              const sourceQty = Math.round(targetQty / factor);
+              const notes =
+                document.getElementById("conversion_notes").value ||
+                "تحويل/تصنيع داخلي";
+              const conversionDate = new Date().toISOString().split("T")[0];
+
+              if (sourceId === targetId) {
+                Swal.fire("خطأ", "لا يمكن التحويل لنفس المنتج", "error");
+                return;
+              }
+
+              // جلب بيانات المنتج المصدر
+              const { data: sourceProduct } = await supabase
+                .from("products")
+                .select("current_stock, name, unit") // <-- لازم يبقى فيها unit
+                .eq("id", sourceId)
+                .single();
+
+              const sourceStockBefore = sourceProduct?.current_stock || 0;
+
+              if (sourceQty > sourceStockBefore) {
+                Swal.fire(
+                  "خطأ",
+                  `الكمية المطلوب سحبها (${formatNumber(sourceQty)} ${sourceProduct?.unit || "وحدة"}) أكبر من المتوفر (${formatNumber(sourceStockBefore)} ${sourceProduct?.unit || "وحدة"})`,
+                  "error",
+                );
+                return;
+              }
+
+              const sourceStockAfter = sourceStockBefore - sourceQty;
+
+              // جلب بيانات المنتج الهدف
+              const { data: targetProduct } = await supabase
+                .from("products")
+                .select("current_stock, name, unit")
+                .eq("id", targetId)
+                .single();
+
+              const targetStockBefore = targetProduct?.current_stock || 0;
+              const targetStockAfter = targetStockBefore + targetQty;
+
+              // 1. تسجيل عملية سحب من المصدر
+              const { error: withdrawError } = await supabase
+                .from("withdrawals")
+                .insert([
+                  {
+                    product_id: sourceId,
+                    quantity: sourceQty,
+                    notes: `تحويل/تصنيع إلى ${targetProduct?.name} - ${notes}`,
+                    withdrawal_date: conversionDate,
+                    stock_before: sourceStockBefore,
+                    stock_after: sourceStockAfter,
+                  },
+                ]);
+
+              if (withdrawError) {
+                Swal.fire(
+                  "خطأ",
+                  "فشل تسجيل السحب: " + withdrawError.message,
+                  "error",
+                );
+                return;
+              }
+
+              // 2. تسجيل عملية توريد للهدف
+              const { error: supplyError } = await supabase
+                .from("supplies")
+                .insert([
+                  {
+                    product_id: targetId,
+                    quantity: targetQty,
+                    unit_price: 0,
+                    notes: `تحويل/تصنيع من ${sourceProduct?.name} - ${notes}`,
+                    supply_date: conversionDate,
+                    stock_before: targetStockBefore,
+                    stock_after: targetStockAfter,
+                    supplier_id: null,
+                  },
+                ]);
+
+              if (supplyError) {
+                await supabase
+                  .from("withdrawals")
+                  .delete()
+                  .eq(
+                    "notes",
+                    `تحويل/تصنيع إلى ${targetProduct?.name} - ${notes}`,
+                  );
+                Swal.fire(
+                  "خطأ",
+                  "فشل تسجيل التوريد: " + supplyError.message,
+                  "error",
+                );
+                return;
+              }
+
+              // 3. تحديث مخزون المصدر
+              await supabase
+                .from("products")
+                .update({ current_stock: sourceStockAfter })
+                .eq("id", sourceId);
+
+              // 4. تحديث مخزون الهدف
+              await supabase
+                .from("products")
+                .update({ current_stock: targetStockAfter })
+                .eq("id", targetId);
+
+              // 5. تسجيل التحويل في جدول conversions
+              const { error: convError } = await supabase
+                .from("conversions")
+                .insert([
+                  {
+                    source_product_id: sourceId,
+                    target_product_id: targetId,
+                    source_quantity: sourceQty,
+                    target_quantity: targetQty,
+                    conversion_factor: factor,
+                    notes: notes,
+                    conversion_date: conversionDate,
+                    source_stock_before: sourceStockBefore,
+                    source_stock_after: sourceStockAfter,
+                    target_stock_before: targetStockBefore,
+                    target_stock_after: targetStockAfter,
+                  },
+                ]);
+
+              if (convError) {
+                Swal.fire(
+                  "تنبيه",
+                  "تم التحويل ولكن حدث خطأ في التسجيل: " + convError.message,
+                  "warning",
+                );
+              }
+
+              Swal.fire(
+                "تم",
+                `✅ تم تحويل ${formatNumber(sourceQty)} ${sourceProduct?.unit} من ${sourceProduct?.name}\n✅ إلى ${formatNumber(targetQty)} ${targetProduct?.unit} من ${targetProduct?.name}`,
+                "success",
+              );
+
+              e.target.reset();
+              loadConversions();
+              if (
+                document
+                  .querySelector(".nav-item.active")
+                  ?.getAttribute("data-page") === "inventory"
+              )
+                renderInventoryPage();
+              if (
+                document
+                  .querySelector(".nav-item.active")
+                  ?.getAttribute("data-page") === "dashboard"
+              )
+                renderDashboardPage();
+            });
+
+          loadConversions();
+        }
+
+        // ========== نهاية دوال التحويل ==========
+
+        function loadPage(page) {
+          document.querySelectorAll(".nav-item").forEach((item) => {
+            if (item.getAttribute("data-page") === page)
+              item.classList.add("active");
+            else item.classList.remove("active");
+          });
+          if (page === "dashboard") renderDashboardPage();
+          else if (page === "inventory") renderInventoryPage();
+          else if (page === "supplies") renderSuppliesPage();
+          else if (page === "suppliers-accounts") renderSuppliersAccountsPage();
+          else if (page === "withdrawals") renderWithdrawalsPage();
+          else if (page === "conversion") renderConversionPage();
+          else if (page === "settings") renderSettingsPage();
+        }
+
+        document.querySelectorAll(".nav-item").forEach((btn) => {
+          btn.addEventListener("click", (e) => {
+            e.preventDefault();
+            loadPage(btn.getAttribute("data-page"));
+          });
+        });
+
+        loadPage("dashboard");
+      })();
+
+      // استبدل دوال التعديل والحذف العامة الموجودة في نهاية الكود بهذه النسخة المحسنة:
+
+      window.editSupplierGlobal = async (id, name, contact) => {
+        const { value: formData } = await Swal.fire({
+          title: "تعديل المورد",
+          html: `
+            <input id="swal-name" class="swal2-input" placeholder="اسم المورد" value="${name}">
+            <input id="swal-contact" class="swal2-input" placeholder="رقم الهاتف" value="${contact || ""}">
+          `,
+          focusConfirm: false,
+          preConfirm: () => {
+            return {
+              name: document.getElementById("swal-name").value,
+              contact: document.getElementById("swal-contact").value,
+            };
+          },
+        });
+
+        if (formData && formData.name) {
+          const SUPABASE_URL = "https://rmruhmstxzeeoqthrneg.supabase.co";
+          const SUPABASE_KEY =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtcnVobXN0eHplZW9xdGhybmVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3NDgzNDYsImV4cCI6MjA5MzMyNDM0Nn0.WCMyEXEJwj-4TvqJi_UDN5w2uxrAf-ZYljWQthgR4Hg";
+          const supabase = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY,
+          );
+
+          await supabase
+            .from("suppliers")
+            .update({ name: formData.name, contact: formData.contact })
+            .eq("id", id);
+
+          Swal.fire("تم", "تم تحديث المورد", "success");
+
+          // بدلاً من location.reload()، نقوم بتحديث الصفحة الحالية فقط
+          const currentPage = document
+            .querySelector(".nav-item.active")
+            ?.getAttribute("data-page");
+          if (currentPage === "settings") {
+            // إذا كنا في صفحة الإعدادات، نعيد تحميلها
+            window.renderSettingsPage();
+          } else if (currentPage === "dashboard") {
+            window.renderDashboardPage();
+          } else {
+            // لأي صفحة أخرى، نحدّث البيانات بشكل عام
+            location.reload();
+          }
+        }
+      };
+
+      window.deleteSupplierGlobal = async (id) => {
+        const result = await Swal.fire({
+          title: "تأكيد الحذف",
+          text: "هل أنت متأكد من حذف هذا المورد؟ سيتم حذف جميع توريداته ومدفوعاته أيضًا.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#d33",
+          cancelButtonColor: "#3085d6",
+          confirmButtonText: "نعم، احذف",
+          cancelButtonText: "إلغاء",
+        });
+
+        if (result.isConfirmed) {
+          const SUPABASE_URL = "https://rmruhmstxzeeoqthrneg.supabase.co";
+          const SUPABASE_KEY =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtcnVobXN0eHplZW9xdGhybmVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3NDgzNDYsImV4cCI6MjA5MzMyNDM0Nn0.WCMyEXEJwj-4TvqJi_UDN5w2uxrAf-ZYljWQthgR4Hg";
+          const supabase = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY,
+          );
+
+          // حذف كل ما يتعلق بالمورد أولاً
+          await supabase
+            .from("supplier_payments")
+            .delete()
+            .eq("supplier_id", id);
+          await supabase.from("supplies").delete().eq("supplier_id", id);
+          await supabase.from("suppliers").delete().eq("id", id);
+
+          Swal.fire("تم", "تم حذف المورد", "success");
+
+          // تحديث الصفحة الحالية بدون خروج
+          const currentPage = document
+            .querySelector(".nav-item.active")
+            ?.getAttribute("data-page");
+          if (currentPage === "settings") {
+            window.renderSettingsPage();
+          } else if (currentPage === "dashboard") {
+            window.renderDashboardPage();
+          } else {
+            location.reload();
+          }
+        }
+      };
+
+      window.editProductGlobal = async (
+        id,
+        name,
+        unit,
+        min_threshold,
+        is_disabled,
+      ) => {
+        const { value: formData } = await Swal.fire({
+          title: "تعديل الصنف",
+          html: `
+            <input id="swal-name" class="swal2-input" placeholder="اسم الصنف" value="${name}">
+            <input id="swal-unit" class="swal2-input" placeholder="وحدة القياس" value="${unit}">
+            <input id="swal-threshold" class="swal2-input" type="number" placeholder="الحد الأدنى" value="${min_threshold}">
+            <div class="form-check mt-2" style="text-align:right">
+              <input class="form-check-input" type="checkbox" id="swal-disabled" ${is_disabled === "true" || is_disabled === true ? "checked" : ""}>
+              <label class="form-check-label">منتج مشطوب</label>
+            </div>
+          `,
+          focusConfirm: false,
+          preConfirm: () => {
+            return {
+              name: document.getElementById("swal-name").value,
+              unit: document.getElementById("swal-unit").value,
+              min_threshold:
+                parseInt(document.getElementById("swal-threshold").value) || 0,
+              is_disabled: document.getElementById("swal-disabled").checked,
+            };
+          },
+        });
+
+        if (formData && formData.name) {
+          const SUPABASE_URL = "https://rmruhmstxzeeoqthrneg.supabase.co";
+          const SUPABASE_KEY =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtcnVobXN0eHplZW9xdGhybmVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3NDgzNDYsImV4cCI6MjA5MzMyNDM0Nn0.WCMyEXEJwj-4TvqJi_UDN5w2uxrAf-ZYljWQthgR4Hg";
+          const supabase = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY,
+          );
+
+          await supabase
+            .from("products")
+            .update({
+              name: formData.name,
+              unit: formData.unit,
+              min_threshold: formData.min_threshold,
+              is_disabled: formData.is_disabled,
+            })
+            .eq("id", id);
+
+          Swal.fire("تم", "تم تحديث الصنف", "success");
+
+          // تحديث الصفحة الحالية بدون خروج
+          const currentPage = document
+            .querySelector(".nav-item.active")
+            ?.getAttribute("data-page");
+          if (currentPage === "settings") {
+            window.renderSettingsPage();
+          } else if (currentPage === "inventory") {
+            window.renderInventoryPage();
+          } else if (currentPage === "dashboard") {
+            window.renderDashboardPage();
+          } else {
+            location.reload();
+          }
+        }
+      };
+
+      window.deleteProductGlobal = async (id) => {
+        const result = await Swal.fire({
+          title: "تأكيد الحذف",
+          text: "هل أنت متأكد من حذف هذا الصنف؟ سيتم حذف جميع توريداته وسحوباته أيضًا.",
+          icon: "warning",
+          showCancelButton: true,
+          confirmButtonColor: "#d33",
+          cancelButtonColor: "#3085d6",
+          confirmButtonText: "نعم، احذف",
+          cancelButtonText: "إلغاء",
+        });
+
+        if (result.isConfirmed) {
+          const SUPABASE_URL = "https://rmruhmstxzeeoqthrneg.supabase.co";
+          const SUPABASE_KEY =
+            "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJtcnVobXN0eHplZW9xdGhybmVnIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Nzc3NDgzNDYsImV4cCI6MjA5MzMyNDM0Nn0.WCMyEXEJwj-4TvqJi_UDN5w2uxrAf-ZYljWQthgR4Hg";
+          const supabase = window.supabase.createClient(
+            SUPABASE_URL,
+            SUPABASE_KEY,
+          );
+
+          // حذف كل ما يتعلق بالمنتج أولاً
+          await supabase.from("withdrawals").delete().eq("product_id", id);
+          await supabase.from("supplies").delete().eq("product_id", id);
+          await supabase.from("products").delete().eq("id", id);
+
+          Swal.fire("تم", "تم حذف الصنف", "success");
+
+          // تحديث الصفحة الحالية بدون خروج
+          const currentPage = document
+            .querySelector(".nav-item.active")
+            ?.getAttribute("data-page");
+          if (currentPage === "settings") {
+            window.renderSettingsPage();
+          } else if (currentPage === "inventory") {
+            window.renderInventoryPage();
+          } else if (currentPage === "dashboard") {
+            window.renderDashboardPage();
+          } else {
+            location.reload();
+          }
+        }
+      };
+    </script>
+  </body>
+</html>
